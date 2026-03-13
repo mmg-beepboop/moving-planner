@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moving Planner — 321 Church → 844 Clayton</title>
+<style>
+  :root {
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --text-secondary: #6b7280;
+    --border: #e5e5e0;
+    --accent: #2563eb;
+    --upper: #6366f1;
+    --main: #059669;
+    --lower: #d97706;
+    --danger: #dc2626;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-left h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header-left p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .header-left .route {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 8px;
+  }
+
+  .route .arrow { color: var(--accent); }
+
+  .header-actions { display: flex; gap: 8px; }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    color: var(--text);
+  }
+
+  .btn:hover { background: #f9fafb; border-color: #d1d5db; }
+  .btn-primary { background: var(--text); color: white; border-color: var(--text); }
+  .btn-primary:hover { background: #333; }
+  .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+  .btn-danger:hover { background: #fee2e2; }
+
+  /* Progress */
+  .progress-bar {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), #60a5fa);
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .progress-fill.complete {
+    background: linear-gradient(90deg, var(--main), #34d399);
+  }
+
+  /* Layout */
+  .planner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 768px) {
+    .planner { grid-template-columns: 1fr; }
+  }
+
+  /* Panels */
+  .panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .panel-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-header h2 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .panel-header .subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .panel-body { padding: 10px; }
+
+  /* Source panel */
+  .source-header {
+    background: var(--text);
+    color: white;
+    border-bottom: none;
+  }
+
+  .source-header .subtitle { color: rgba(255,255,255,0.6); }
+
+  /* Dest panel */
+  .dest-header {
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  }
+
+  /* Source room groups */
+  .source-room { margin-bottom: 2px; }
+
+  .source-room-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s ease;
+    user-select: none;
+  }
+
+  .source-room-header:hover { background: #f9fafb; }
+  .source-room-header.all-placed { background: #f0fdf4; }
+
+  .source-room-header .room-name {
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .source-room-header .room-name .chevron {
+    font-size: 10px;
+    color: #9ca3af;
+    transition: transform 0.2s ease;
+    display: inline-block;
+    width: 14px;
+  }
+
+  .source-room-header .room-name .chevron.open { transform: rotate(90deg); }
+
+  .source-room-header .counter {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .source-room-header.all-placed .room-name { color: var(--main); }
+  .source-room-header.all-placed .counter { color: var(--main); }
+
+  .source-items {
+    padding: 2px 4px 4px 8px;
+    overflow: hidden;
+    transition: max-height 0.25s ease;
+  }
+
+  /* Furniture items */
+  .item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 14px;
+    margin: 2px 0;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: grab;
+    border: 1px solid var(--border);
+    background: white;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .item:hover {
+    border-color: #d1d5db;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    transform: translateY(-1px);
+  }
+
+  .item:active { cursor: grabbing; }
+
+  .item.assigned {
+    opacity: 0.45;
+    border-style: dashed;
+    border-color: #d1d5db;
+    background: #fafafa;
+  }
+
+  .item.assigned:hover { opacity: 0.6; }
+
+  .item .item-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .item .item-emoji { font-size: 15px; }
+
+  .item .assignment {
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .item .unassign-btn {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: #fee2e2;
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .item .unassign-btn:hover { background: #fecaca; }
+
+  .item.dragging {
+    opacity: 0.4;
+    transform: scale(0.98);
+  }
+
+  /* Destination rooms */
+  .level-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 12px 14px 4px;
+    color: var(--text-secondary);
+  }
+
+  .dest-room {
+    margin: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    transition: all 0.2s ease;
+    overflow: hidden;
+  }
+
+  .dest-room.drag-over {
+    border-style: dashed;
+    border-width: 2px;
+    transform: scale(1.01);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .dest-room-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .dest-room-header .room-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dest-room-header .room-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dest-room-header .room-label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .dest-room-header .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 99px;
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .dest-room-items {
+    padding: 0 12px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .dest-item {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: grab;
+    user-select: none;
+    border: 1px solid;
+    transition: all 0.15s ease;
+    font-weight: 500;
+  }
+
+  .dest-item:hover { transform: translateY(-1px); }
+
+  .dest-item .remove {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.08);
+    color: inherit;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+
+  .dest-item .remove:hover { opacity: 1; }
+
+  .drop-hint {
+    padding: 6px 14px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    animation: pulse 1s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  .empty-hint {
+    padding: 6px 14px 10px;
+    font-size: 12px;
+    color: #9ca3af;
+    font-style: italic;
+  }
+
+  /* Summary */
+  .summary { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
+  .summary h2 { font-size: 20px; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.3px; }
+  .summary-level { margin-bottom: 24px; }
+  .summary-level h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-secondary); margin-bottom: 10px; }
+
+  .summary-room {
+    margin-bottom: 10px;
+    padding: 16px;
+    background: #fafafa;
+    border-radius: var(--radius-sm);
+    border-left: 4px solid;
+  }
+
+  .summary-room-name {
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-room-name .count { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
+
+  .summary-room-items { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .summary-item {
+    font-size: 12px;
+    background: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  .unassigned-section { margin-top: 16px; }
+  .unassigned-section h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--danger); margin-bottom: 10px; }
+  .unassigned-item { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+  /* Print styles */
+  @media print {
+    body { background: white; }
+    .header-actions, .btn { display: none; }
+    .panel, .summary { box-shadow: none; border: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Password Screen -->
+<div id="lockScreen" style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',system-ui,sans-serif;">
+  <div style="text-align:center;max-width:340px;padding:40px;background:white;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,0.08);border:1px solid #e5e5e0;">
+    <div style="font-size:32px;margin-bottom:12px;">🔒</div>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;letter-spacing:-0.3px;">Moving Planner</h2>
+    <p style="font-size:14px;color:#6b7280;margin-bottom:24px;">Enter the password to continue</p>
+    <input id="pwInput" type="password" placeholder="Password" autofocus
+      style="width:100%;padding:12px 16px;border:1.5px solid #e5e5e0;border-radius:10px;font-size:15px;outline:none;transition:border-color 0.15s;"
+      onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e5e5e0'">
+    <div id="pwError" style="color:#dc2626;font-size:13px;margin-top:8px;display:none;">Wrong password</div>
+    <button id="pwSubmit" style="width:100%;margin-top:16px;padding:12px;border:none;border-radius:10px;background:#1a1a1a;color:white;font-size:15px;font-weight:600;cursor:pointer;">
+      Unlock
+    </button>
+  </div>
+</div>
+
+<div class="container" id="app" style="display:none;">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Moving Planner</h1>
+      <div class="route">
+        <span>321 Church St</span>
+        <span class="arrow">→</span>
+        <span>844 Clayton St</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" id="toggleView">View Summary</button>
+      <button class="btn btn-danger" id="resetBtn">Reset All</button>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar">
+    <div class="progress-info">
+      <span id="progressLabel">0 of 36 items placed</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Planner View -->
+  <div class="planner" id="plannerView">
+    <!-- Source Panel -->
+    <div class="panel">
+      <div class="panel-header source-header">
+        <h2>321 Church St</h2>
+        <div class="subtitle">Drag items to rooms at 844 Clayton →</div>
+      </div>
+      <div class="panel-body" id="sourcePanel"></div>
+    </div>
+
+    <!-- Destination Panel -->
+    <div class="panel">
+      <div class="panel-header dest-header">
+        <h2>844 Clayton St</h2>
+        <div class="subtitle">Drop furniture into rooms below</div>
+      </div>
+      <div class="panel-body" id="destPanel"></div>
+    </div>
+  </div>
+
+  <!-- Summary View -->
+  <div class="summary" id="summaryView" style="display:none"></div>
+</div>
+
+<script>
+// Password gate
+const HASH = 'b6691bd33b150af623a25d4600e3a582d052dba2d735b3b11ba733d53e878878';
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function tryUnlock() {
+  const pw = document.getElementById('pwInput').value;
+  const hash = await sha256(pw);
+  if (hash === HASH) {
+    sessionStorage.setItem('mnt_unlocked', 'true');
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('pwError').style.display = 'block';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+document.getElementById('pwSubmit').addEventListener('click', tryUnlock);
+document.getElementById('pwInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+// Auto-unlock if already authenticated this session
+if (sessionStorage.getItem('mnt_unlocked') === 'true') {
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+
+const FURNITURE = {
+  "Living Room": [
+    { id: "lr1", name: "2 Side Tables", emoji: "🪑" },
+    { id: "lr2", name: "2 Table Lamps", emoji: "💡" },
+    { id: "lr3", name: "Green Sofa", emoji: "🛋️" },
+    { id: "lr4", name: "Betty's Marble Coffee Table", emoji: "☕" },
+    { id: "lr5", name: "White Swirl Chair", emoji: "💺" },
+    { id: "lr6", name: "TV", emoji: "📺" },
+    { id: "lr7", name: "Grey/Cream Rug", emoji: "🟫" },
+    { id: "lr8", name: "Round Jute Rug", emoji: "⭕" },
+    { id: "lr9", name: "Matt's Desk + Chair", emoji: "🖥️" },
+    { id: "lr10", name: "Megan Moon Watercolor", emoji: "🎨" }
+  ],
+  "Play Room": [
+    { id: "pr1", name: "Multi-Colored Couch", emoji: "🛋️" },
+    { id: "pr2", name: "3 Toy Shelves", emoji: "🧸" },
+    { id: "pr3", name: "White Bookshelf", emoji: "📚" },
+    { id: "pr4", name: "Guitar Hooks", emoji: "🎸" },
+    { id: "pr5", name: "Grandma Louise Painting", emoji: "🖼️" },
+    { id: "pr6", name: "Small Table + Chairs", emoji: "🪑" },
+    { id: "pr7", name: "2 Ottoman/Storage", emoji: "📦" }
+  ],
+  "Kids' Room": [
+    { id: "kr1", name: "Bunk Bed + Trundle", emoji: "🛏️" },
+    { id: "kr2", name: "White Rug", emoji: "🟫" },
+    { id: "kr3", name: "Mustard Locker", emoji: "🗄️" },
+    { id: "kr4", name: "2 Bean Bags", emoji: "🫘" },
+    { id: "kr5", name: "Dresser", emoji: "🗄️" },
+    { id: "kr6", name: "Small White Table", emoji: "🪑" },
+    { id: "kr7", name: "Desk/Bookshelf", emoji: "📚" }
+  ],
+  "Primary Bedroom": [
+    { id: "pb1", name: "King Bed", emoji: "🛏️" },
+    { id: "pb2", name: "2 Side Tables", emoji: "🪑" },
+    { id: "pb3", name: "Beepa Toy Chest", emoji: "📦" },
+    { id: "pb4", name: "Black Dresser", emoji: "🗄️" },
+    { id: "pb5", name: "Gma Louise Portraits", emoji: "🖼️" },
+    { id: "pb6", name: "Farm Painting", emoji: "🎨" },
+    { id: "pb7", name: "White Dresser Lamp", emoji: "💡" }
+  ],
+  "Kitchen": [
+    { id: "k1", name: "Table", emoji: "🪑" },
+    { id: "k2", name: "4 Pink Dining Chairs", emoji: "💺" },
+    { id: "k3", name: "Large GGB Anniversary Photo", emoji: "🌉" },
+    { id: "k4", name: "Creativity Explored SF Art", emoji: "🎨" },
+    { id: "k5", name: "Small Hanging Tapestry", emoji: "🧵" }
+  ]
+};
+
+const ROOMS = {
+  "Upper Level": [
+    { id: "c_primary", name: "Primary Bedroom", color: "#6366f1" },
+    { id: "c_bed2", name: "Bedroom 2", color: "#818cf8" },
+    { id: "c_bed3", name: "Bedroom 3", color: "#a78bfa" },
+    { id: "c_bed4", name: "Bedroom 4", color: "#c084fc" }
+  ],
+  "Main Level": [
+    { id: "c_living", name: "Living Room", color: "#059669" },
+    { id: "c_dining", name: "Dining Room", color: "#10b981" },
+    { id: "c_kitchen", name: "Kitchen", color: "#34d399" }
+  ],
+  "Lower Level": [
+    { id: "c_bed5", name: "Bedroom 5", color: "#d97706" },
+    { id: "c_sitting", name: "Sitting Room", color: "#f59e0b" }
+  ]
+};
+
+const allItems = Object.values(FURNITURE).flat();
+const totalItems = allItems.length;
+
+let assignments = {};
+let expandedSource = Object.keys(FURNITURE);
+let expandedDest = {};
+Object.values(ROOMS).flat().forEach(r => expandedDest[r.id] = true);
+let dragItemId = null;
+let showSummary = false;
+
+function getRoomMeta(roomId) {
+  for (const rooms of Object.values(ROOMS)) {
+    const r = rooms.find(r => r.id === roomId);
+    if (r) return r;
+  }
+  return null;
+}
+
+function updateProgress() {
+  const count = Object.keys(assignments).length;
+  const pct = Math.round((count / totalItems) * 100);
+  document.getElementById('progressLabel').textContent = `${count} of ${totalItems} items placed`;
+  document.getElementById('progressPct').textContent = `${pct}%`;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = `${pct}%`;
+  fill.className = pct === 100 ? 'progress-fill complete' : 'progress-fill';
+}
+
+function renderSource() {
+  const panel = document.getElementById('sourcePanel');
+  panel.innerHTML = '';
+
+  for (const [room, items] of Object.entries(FURNITURE)) {
+    const unassigned = items.filter(i => !assignments[i.id]);
+    const placed = items.length - unassigned.length;
+    const allPlaced = placed === items.length;
+    const isOpen = expandedSource.includes(room);
+
+    const div = document.createElement('div');
+    div.className = 'source-room';
+    div.addEventListener('dragover', e => e.preventDefault());
+    div.addEventListener('drop', () => {
+      if (dragItemId && assignments[dragItemId]) {
+        delete assignments[dragItemId];
+        dragItemId = null;
+        render();
+      }
+    });
+
+    const header = document.createElement('div');
+    header.className = `source-room-header${allPlaced ? ' all-placed' : ''}`;
+    header.innerHTML = `
+      <span class="room-name">
+        <span class="chevron ${isOpen ? 'open' : ''}">▶</span>
+        ${room}${allPlaced ? ' ✓' : ''}
+      </span>
+      <span class="counter">${placed}/${items.length}</span>
+    `;
+    header.addEventListener('click', () => {
+      if (expandedSource.includes(room)) {
+        expandedSource = expandedSource.filter(r => r !== room);
+      } else {
+        expandedSource.push(room);
+      }
+      renderSource();
+    });
+    div.appendChild(header);
+
+    if (isOpen) {
+      const itemsDiv = document.createElement('div');
+      itemsDiv.className = 'source-items';
+
+      items.forEach(item => {
+        const assignedTo = assignments[item.id] || null;
+        const roomMeta = assignedTo ? getRoomMeta(assignedTo) : null;
+
+        const el = document.createElement('div');
+        el.className = `item${assignedTo ? ' assigned' : ''}`;
+        el.draggable = true;
+
+        let rightHtml = '';
+        if (roomMeta) {
+          rightHtml = `
+            <span class="assignment" style="color:${roomMeta.color}">
+              → ${roomMeta.name}
+              <button class="unassign-btn" data-id="${item.id}">×</button>
+            </span>
+          `;
+        }
+
+        el.innerHTML = `
+          <span class="item-name">
+            <span class="item-emoji">${item.emoji}</span>
+            ${item.name}
+          </span>
+          ${rightHtml}
+        `;
+
+        el.addEventListener('dragstart', e => {
+          dragItemId = item.id;
+          el.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        el.addEventListener('dragend', () => {
+          dragItemId = null;
+          el.classList.remove('dragging');
+        });
+
+        const unBtn = el.querySelector('.unassign-btn');
+        if (unBtn) {
+          unBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            delete assignments[item.id];
+            render();
+          });
+        }
+
+        itemsDiv.appendChild(el);
+      });
+
+      div.appendChild(itemsDiv);
+    }
+
+    panel.appendChild(div);
+  }
+}
+
+function renderDest() {
+  const panel = document.getElementById('destPanel');
+  panel.innerHTML = '';
+
+  for (const [level, rooms] of Object.entries(ROOMS)) {
+    const label = document.createElement('div');
+    label.className = 'level-label';
+    label.textContent = level;
+    panel.appendChild(label);
+
+    rooms.forEach(room => {
+      const items = allItems.filter(i => assignments[i.id] === room.id);
+      const isOpen = expandedDest[room.id];
+
+      const div = document.createElement('div');
+      div.className = 'dest-room';
+      div.style.borderColor = 'var(--border)';
+
+      div.addEventListener('dragover', e => {
+        e.preventDefault();
+        div.classList.add('drag-over');
+        div.style.borderColor = room.color;
+        div.style.background = room.color + '08';
+      });
+      div.addEventListener('dragleave', () => {
+        div.classList.remove('drag-over');
+        div.style.borderColor = 'var(--border)';
+        div.style.background = '';
+      });
+      div.addEventListener('drop', () => {
+        div.classList.remove('drag-over');
+        div.style.borderColor = 'var(--border)';
+        div.style.background = '';
+        if (dragItemId) {
+          assignments[dragItemId] = room.id;
+          dragItemId = null;
+          render();
+        }
+      });
+
+      const header = document.createElement('div');
+      header.className = 'dest-room-header';
+      header.innerHTML = `
+        <div class="room-info">
+          <div class="room-dot" style="background:${room.color}"></div>
+          <span class="room-label">${room.name}</span>
+        </div>
+        <span class="badge" style="background:${items.length ? room.color + '15' : '#f3f4f6'};color:${items.length ? room.color : '#9ca3af'}">${items.length}</span>
+      `;
+      header.addEventListener('click', () => {
+        expandedDest[room.id] = !expandedDest[room.id];
+        renderDest();
+      });
+      div.appendChild(header);
+
+      if (isOpen && items.length > 0) {
+        const itemsDiv = document.createElement('div');
+        itemsDiv.className = 'dest-room-items';
+
+        items.forEach(item => {
+          const tag = document.createElement('span');
+          tag.className = 'dest-item';
+          tag.draggable = true;
+          tag.style.background = room.color + '10';
+          tag.style.borderColor = room.color + '30';
+          tag.style.color = '#334155';
+
+          tag.innerHTML = `${item.emoji} ${item.name} <button class="remove" data-id="${item.id}">×</button>`;
+
+          tag.addEventListener('dragstart', e => {
+            dragItemId = item.id;
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          tag.addEventListener('dragend', () => { dragItemId = null; });
+
+          const removeBtn = tag.querySelector('.remove');
+          removeBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            delete assignments[item.id];
+            render();
+          });
+
+          itemsDiv.appendChild(tag);
+        });
+
+        div.appendChild(itemsDiv);
+      } else if (isOpen && items.length === 0) {
+        const hint = document.createElement('div');
+        hint.className = 'empty-hint';
+        hint.textContent = 'Drop furniture here';
+        div.appendChild(hint);
+      }
+
+      panel.appendChild(div);
+    });
+  }
+}
+
+function renderSummary() {
+  const el = document.getElementById('summaryView');
+  let html = '<h2>Moving Summary — 844 Clayton St</h2>';
+
+  for (const [level, rooms] of Object.entries(ROOMS)) {
+    html += `<div class="summary-level"><h3>${level}</h3>`;
+
+    rooms.forEach(room => {
+      const items = allItems.filter(i => assignments[i.id] === room.id);
+      html += `<div class="summary-room" style="border-left-color:${room.color}">`;
+      html += `<div class="summary-room-name">${room.name} <span class="count">${items.length} item${items.length !== 1 ? 's' : ''}</span></div>`;
+
+      if (items.length) {
+        html += '<div class="summary-room-items">';
+        items.forEach(i => {
+          html += `<span class="summary-item">${i.emoji} ${i.name}</span>`;
+        });
+        html += '</div>';
+      } else {
+        html += '<div style="font-size:13px;color:#9ca3af;font-style:italic">No items assigned</div>';
+      }
+      html += '</div>';
+    });
+
+    html += '</div>';
+  }
+
+  const unassigned = allItems.filter(i => !assignments[i.id]);
+  if (unassigned.length) {
+    html += `<div class="unassigned-section"><h3>⚠ Still Unassigned (${unassigned.length})</h3>`;
+    html += '<div class="summary-room-items">';
+    unassigned.forEach(i => {
+      html += `<span class="summary-item unassigned-item">${i.emoji} ${i.name}</span>`;
+    });
+    html += '</div></div>';
+  }
+
+  el.innerHTML = html;
+}
+
+function render() {
+  updateProgress();
+  renderSource();
+  renderDest();
+  renderSummary();
+}
+
+// Toggle summary view
+document.getElementById('toggleView').addEventListener('click', () => {
+  showSummary = !showSummary;
+  document.getElementById('plannerView').style.display = showSummary ? 'none' : 'grid';
+  document.getElementById('summaryView').style.display = showSummary ? 'block' : 'none';
+  document.getElementById('toggleView').textContent = showSummary ? '← Back to Planner' : 'View Summary';
+  document.getElementById('toggleView').className = showSummary ? 'btn btn-primary' : 'btn btn-primary';
+  if (showSummary) renderSummary();
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (Object.keys(assignments).length === 0 || confirm('Reset all furniture assignments?')) {
+    assignments = {};
+    render();
+  }
+});
+
+// Persist to localStorage
+function save() { try { localStorage.setItem('claytonPlanner', JSON.stringify(assignments)); } catch(e) {} }
+function load() { try { const d = localStorage.getItem('claytonPlanner'); if (d) assignments = JSON.parse(d); } catch(e) {} }
+
+const origRender = render;
+render = function() { origRender(); save(); };
+
+load();
+render();
+</script>
+</body>
+</html>
